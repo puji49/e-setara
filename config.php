@@ -7,9 +7,9 @@ return [
     // 'mysql'  : XAMPP (phpMyAdmin) atau hosting cPanel
     // 'sqlite' : tanpa server database (file di folder storage), cocok untuk uji cepat
     'db_driver' => 'sqlite',
-    'db_host'   => 'localhost',
-    'db_name'   => 'e_setara',   // di XAMPP dibuat otomatis; di cPanel buat dulu lewat "MySQL Databases"
-    'db_user'   => 'root',       // XAMPP default: root. cPanel: user database Anda
+    'db_host'   => 'admin_password',
+    'db_name'   => 'admin_password',   // di XAMPP dibuat otomatis; di cPanel buat dulu lewat "MySQL Databases"
+    'db_user'   => 'admin_password',       // XAMPP default: root. cPanel: user database Anda
     'db_pass'   => '',           // XAMPP default: kosong
 
     // ---- Login dashboard admin ----
