@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E-SETARA</title>
+<style>
+:root{--bg:#f4f6f5;--card:#fff;--ink:#14231c;--mut:#5f6f66;--line:#dfe6e2;--pri:#0f7a4d}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1713;--card:#17221c;--ink:#e8f0eb;--mut:#92a39a;--line:#2a3a31;--pri:#3ecf8e}}
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;display:grid;place-items:center;padding:16px}
+.wrap{max-width:560px;width:100%}h1{margin:0;font-size:30px;color:var(--pri)}p{color:var(--mut)}
+.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:12px 0;text-decoration:none;color:inherit}
+.card:hover{border-color:var(--pri)}.card b{display:block;font-size:17px}.card span{color:var(--mut);font-size:14px}
+#warn{display:none;background:#fff4e5;color:#7a4300;border:1px solid #f0b35b;border-radius:12px;padding:12px 14px;margin-bottom:12px}
+#err{color:#b42318;font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="warn"><b>Halaman ini dibuka langsung dari folder.</b> Buka lewat alamat server, misalnya <code>http://localhost/.../e-setara/public/</code> (Apache XAMPP harus Start).</div>
+  <h1>E-SETARA</h1>
+  <p>Chatbot WhatsApp Dinas Sosial Kota Cirebon<br><i>"Satu Chat, Semua Layanan Sosial Tersampaikan."</i></p>
+  <a class="card" href="admin.html"><b>Dashboard Admin</b><span>Monitoring SPM, permohonan, pengaduan, percakapan petugas, FAQ</span></a>
+  <a class="card" href="simulator.html"><b>Simulator Chat</b><span>Coba bot langsung di browser tanpa WhatsApp</span></a>
+  <p style="font-size:14px">Status server &amp; database: <b id="st">memeriksa…</b></p>
+  <p id="err"></p>
+</div>
+<script>
+if(location.protocol==='file:')document.getElementById('warn').style.display='block';
+fetch('api.php?r=healthz').then(async r=>{const t=await r.text();
+  if(t==='ok'){st.textContent='berjalan ✔'}else{st.textContent='bermasalah ✘';try{err.textContent=JSON.parse(t).error}catch(e){err.textContent=t.slice(0,300)}}
+}).catch(()=>{st.textContent='tidak terhubung ✘'});
+</script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulator E-SETARA</title>
+<style>
+:root{--bg:#e6ddd4;--in:#fff;--out:#d9fdd3;--ink:#111}
+@media(prefers-color-scheme:dark){:root{--bg:#0b141a;--in:#202c33;--out:#005c4b;--ink:#e9edef}}
+*{box-sizing:border-box}body{margin:0;font:15px system-ui,sans-serif;background:var(--bg);color:var(--ink);height:100vh;display:flex;flex-direction:column;max-width:520px;margin:auto}
+header{background:#0f7a4d;color:#fff;padding:12px 14px}header small{display:block;opacity:.8}
+#log{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:6px}
+.m{max-width:85%;padding:7px 10px;border-radius:8px;white-space:pre-wrap;background:var(--in)}.m.me{align-self:flex-end;background:var(--out)}
+form{display:flex;gap:6px;padding:8px}input{flex:1;padding:10px;border-radius:20px;border:1px solid #8884;font:inherit;background:var(--in);color:var(--ink)}
+button{border:0;background:#0f7a4d;color:#fff;border-radius:20px;padding:0 16px;font:inherit;cursor:pointer}
+.tools{padding:0 8px 8px;font-size:12px;opacity:.8}
+</style>
+</head>
+<body>
+<header>E-SETARA<small>Simulator uji (tanpa WhatsApp) · nomor uji: <span id="ph"></span></small></header>
+<div id="log"></div>
+<div class="tools"><a href="#" id="doc">+ simulasikan kirim dokumen</a> · <a href="#" id="reset">nomor baru</a></div>
+<form id="f"><input id="t" autocomplete="off" placeholder="Ketik pesan…" autofocus><button>Kirim</button></form>
+<script>
+let phone='62812'+Math.floor(1e7+Math.random()*9e7);
+const log=document.getElementById('log');
+const show=()=>document.getElementById('ph').textContent=phone;show();
+function add(t,me){const d=document.createElement('div');d.className='m'+(me?' me':'');d.textContent=t;log.appendChild(d);log.scrollTop=log.scrollHeight}
+async function send(body){
+ let r;
+ try{r=await fetch('api.php?r=simulate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({from:phone,...body})})}
+ catch(e){add('⚠ Tidak dapat terhubung ke server. Start Apache di XAMPP lalu buka lewat http://localhost/.../e-setara/public/simulator.html (bukan klik dua kali file).',false);return}
+ let j=null;try{j=await r.json()}catch(e){}
+ if(!r.ok||!j||!j.replies){add('⚠ Server menjawab dengan kesalahan: '+((j&&j.error)||('HTTP '+r.status)),false);return}
+ j.replies.forEach(x=>add(x,false))}
+document.getElementById('f').onsubmit=async e=>{e.preventDefault();const t=document.getElementById('t');const v=t.value.trim();if(!v)return;t.value='';add(v,true);await send({text:v})};
+document.getElementById('doc').onclick=async e=>{e.preventDefault();add('[dokumen: ktp.jpg]',true);await send({type:'image',filename:'ktp.jpg',mime:'image/jpeg'})};
+document.getElementById('reset').onclick=e=>{e.preventDefault();phone='62812'+Math.floor(1e7+Math.random()*9e7);show();log.innerHTML=''};
+send({text:'halo'}).then(()=>{});add('halo',true);
+</script>
+</body>
+</html>

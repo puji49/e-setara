@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard E-SETARA</title>
+<style>
+:root{--bg:#f4f6f5;--card:#fff;--ink:#14231c;--mut:#5f6f66;--line:#dfe6e2;--pri:#0f7a4d;--pri2:#e7f4ed;--warn:#b45309;--bad:#b42318}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1713;--card:#17221c;--ink:#e8f0eb;--mut:#92a39a;--line:#2a3a31;--pri:#3ecf8e;--pri2:#16291f;--warn:#f0b35b;--bad:#f97066}}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+header{display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5;flex-wrap:wrap}
+header h1{font-size:17px;margin:0;flex:1}header small{color:var(--mut);display:block;font-weight:400}
+nav{display:flex;gap:4px;flex-wrap:wrap;padding:8px 16px}
+nav button{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:999px;cursor:pointer;font:inherit}
+nav button.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+main{padding:8px 16px 40px;max-width:1200px;margin:auto}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.kpi b{font-size:28px;display:block}.kpi span{color:var(--mut);font-size:13px}
+h2{font-size:15px;margin:20px 0 8px}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top;font-size:14px}
+th{background:var(--pri2);font-weight:600}.scroll{overflow-x:auto}
+.bar{height:10px;background:var(--pri2);border-radius:6px;overflow:hidden;min-width:80px}.bar i{display:block;height:100%;background:var(--pri)}
+button.b,select,input,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 10px}
+button.b{background:var(--pri);color:#fff;border-color:var(--pri);cursor:pointer}button.b.alt{background:var(--card);color:var(--ink);border-color:var(--line)}
+.chips span{display:inline-block;padding:2px 8px;border-radius:999px;background:var(--pri2);font-size:12px}
+.chat{display:grid;grid-template-columns:280px 1fr;gap:12px}@media(max-width:760px){.chat{grid-template-columns:1fr}}
+.list .it{padding:10px;border-bottom:1px solid var(--line);cursor:pointer}.list .it.on{background:var(--pri2)}
+.msgs{height:360px;overflow:auto;display:flex;flex-direction:column;gap:6px;padding:8px}
+.m{max-width:80%;padding:6px 10px;border-radius:10px;white-space:pre-wrap;font-size:14px}.m.in{background:var(--pri2);align-self:flex-start}.m.out{background:var(--pri);color:#fff;align-self:flex-end}
+#login{max-width:340px;margin:20vh auto;padding:0 16px}#login input{width:100%;margin:10px 0}
+.hide{display:none}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+</style>
+</head>
+<body>
+<div id="login"><div class="card"><h2 style="margin-top:0">Login Admin E-SETARA</h2><input id="pw" type="password" placeholder="Password"><button class="b" style="width:100%" onclick="login()">Masuk</button><p id="lerr" style="color:var(--bad)"></p></div></div>
+<div id="app" class="hide">
+<header><h1>E-SETARA <small>Dashboard Monitoring · Dinas Sosial Kota Cirebon</small></h1><span id="alert" class="chips"></span><button class="b alt" onclick="logout()">Keluar</button></header>
+<div id="pwwarn" style="display:none;margin:8px 16px;padding:10px 14px;border-radius:10px;background:#fff4e5;color:#7a4300;border:1px solid #f0b35b">Password admin masih bawaan (admin123). Ganti <code>admin_password</code> di <code>config.php</code> sebelum dipakai di internet.</div>
+<nav id="tabs"></nav>
+<main id="view"></main>
+</div>
+<script>
+const $=s=>document.querySelector(s);
+let token=sessionStorage.getItem('tk')||'',tab='ringkasan',S=null,chatPhone=null;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=ms=>new Date(ms).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',dateStyle:'medium',timeStyle:'short'});
+const pct=(a,b)=>b?Math.round(a/b*1000)/10:0;
+async function api(p,o={}){const r=await fetch('api.php?r=admin/'+p,{...o,headers:{'Content-Type':'application/json','X-Auth-Token':token}});
+ if(r.status===401){logout();throw 0}const j=await r.json();if(j&&j.error&&!Array.isArray(j)){alert(j.error);throw 0}return j}
+if(location.protocol==='file:')document.addEventListener('DOMContentLoaded',()=>{$('#lerr').textContent='Halaman dibuka langsung dari folder. Start Apache di XAMPP lalu buka lewat http://localhost/.../e-setara/public/admin.html'});
+async function login(){
+ try{const r=await fetch('api.php?r=admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:$('#pw').value})});
+ const j=await r.json();if(!r.ok){$('#lerr').textContent=j.error||'Gagal masuk';return}token=j.token;try{sessionStorage.setItem('tk',token)}catch(e){}start()}
+ catch(e){$('#lerr').textContent='Tidak dapat terhubung ke server. Pastikan Apache & MySQL XAMPP sudah Start dan buka lewat http://localhost/.../e-setara/public/admin.html'}}
+function logout(){sessionStorage.removeItem('tk');token='';$('#app').classList.add('hide');$('#login').classList.remove('hide')}
+const TABS=[['ringkasan','Ringkasan SPM'],['permohonan','Permohonan'],['pengaduan','Pengaduan'],['chat','Percakapan'],['faq','FAQ Bot']];
+function start(){$('#login').classList.add('hide');$('#app').classList.remove('hide');
+ $('#tabs').innerHTML=TABS.map(([k,l])=>`<button data-k="${k}" onclick="go('${k}')">${l}</button>`).join('');go(tab)}
+async function go(k){tab=k;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
+ S=await api('stats');$('#pwwarn').style.display=S.defaultPassword?'block':'none';$('#alert').innerHTML=S.humanWaiting?`<span>${S.humanWaiting} warga menunggu petugas</span>`:'';
+ ({ringkasan,permohonan,pengaduan,chat,faq})[k]()}
+const MO=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+function bars(rows){return rows.length?`<div class="scroll"><table><tr><th>Nama</th><th>Total</th><th>Selesai</th><th style="width:30%">Capaian</th></tr>${rows.map(r=>`<tr><td>${esc(r.name||'-')}</td><td>${r.total}</td><td>${r.done||0}</td><td><div class="bar"><i style="width:${pct(r.done||0,r.total)}%"></i></div> ${pct(r.done||0,r.total)}%</td></tr>`).join('')}</table></div>`:'<p style="color:var(--mut)">Belum ada data.</p>'}
+function ringkasan(){const s=S.spm;
+ $('#view').innerHTML=`<h2>Capaian SPM Bidang Sosial ${S.year}</h2>
+ <div class="grid"><div class="card kpi"><b>${s.total}</b><span>Permohonan masuk</span></div><div class="card kpi"><b>${s.done}</b><span>Layanan terselesaikan</span></div>
+ <div class="card kpi"><b>${s.target||'-'}</b><span>Target SPM <a href="#" onclick="setTarget();return false">ubah</a></span></div>
+ <div class="card kpi"><b>${s.pct===null?'-':s.pct+'%'}</b><span>Capaian terhadap target</span></div></div>
+ <h2>Per bulan ${S.year}</h2><div class="card"><div class="row" style="align-items:flex-end;height:150px;gap:6px">${S.monthly.map(m=>{const mx=Math.max(1,...S.monthly.map(x=>x.total));return `<div style="flex:1;text-align:center;font-size:11px" title="${m.done}/${m.total} selesai"><div style="background:var(--pri2);height:${m.total/mx*110}px;border-radius:4px 4px 0 0;position:relative"><i style="position:absolute;bottom:0;left:0;right:0;background:var(--pri);height:${m.total?m.done/m.total*100:0}%;border-radius:4px 4px 0 0"></i></div>${MO[m.month-1]}<br>${m.total}</div>`}).join('')}</div><small style="color:var(--mut)">Batang penuh = permohonan masuk, warna tua = selesai</small></div>
+ <h2>Per jenis layanan</h2>${bars(S.byService)}<h2>Per kecamatan</h2>${bars(S.byKecamatan)}
+ <h2>Pengaduan</h2><div class="chips">${S.complaints.map(c=>`<span>${esc(c.name)}: ${c.total}</span>`).join(' ')||'Belum ada pengaduan.'}</div>`}
+async function setTarget(){const v=prompt('Target jumlah layanan terselesaikan per tahun:',S.spm.target);if(v===null)return;
+ const r=await api('settings',{method:'PUT',body:JSON.stringify({spm_target:Number(v)})});if(r.error)alert(r.error);go('ringkasan')}
+async function permohonan(){const rows=await api('requests');
+ $('#view').innerHTML=`<h2>Permohonan Layanan</h2><div class="scroll"><table><tr><th>No. Reg</th><th>Pemohon</th><th>Layanan</th><th>Keperluan</th><th>Dokumen</th><th>Status</th></tr>${rows.map(r=>`<tr>
+ <td>${esc(r.reg_no)}<br><small>${fmt(r.created_at)}</small></td><td>${esc(r.name)}<br><small>NIK ${esc(r.nik)}<br>${esc(r.address)}, ${esc(r.kecamatan)}<br>HP ${esc(r.hp)}</small></td>
+ <td>${esc(r.service)}</td><td>${esc(r.detail)}</td><td>${r.docs.map(d=>d.has_file?`<a href="#" onclick="openDoc(${d.id});return false">${esc(d.filename||'berkas')}</a>`:esc(d.filename||'berkas')).join('<br>')||'-'}</td>
+ <td><select id="s${r.id}">${S.statuses.map(s=>`<option ${s===r.status?'selected':''}>${s}</option>`).join('')}</select><br><input id="n${r.id}" placeholder="Catatan" value="${esc(r.note||'')}" style="margin:4px 0;width:150px"><br><button class="b" onclick="upd('requests',${r.id})">Simpan & kabari</button></td></tr>`).join('')}</table></div>`}
+async function openDoc(id){const r=await fetch('api.php?r=admin/documents/'+id,{headers:{'X-Auth-Token':token}});if(!r.ok)return alert('Berkas tidak ada');window.open(URL.createObjectURL(await r.blob()))}
+async function upd(kind,id){await api(kind+'/'+id,{method:'PATCH',body:JSON.stringify({status:$('#s'+id).value,note:$('#n'+id).value})});go(tab)}
+async function pengaduan(){const rows=await api('complaints');
+ $('#view').innerHTML=`<h2>Pengaduan Pelayanan</h2><div class="scroll"><table><tr><th>Tiket</th><th>Pelapor</th><th>Isi</th><th>Status</th></tr>${rows.map(r=>`<tr><td>${esc(r.ticket_no)}<br><small>${fmt(r.created_at)}</small></td><td>${esc(r.name)}<br><small>${esc(r.kecamatan)} · ${esc(r.phone)}</small></td><td>${esc(r.text)}</td>
+ <td><select id="s${r.id}">${S.complaintStatuses.map(s=>`<option ${s===r.status?'selected':''}>${s}</option>`).join('')}</select><br><input id="n${r.id}" placeholder="Tanggapan" value="${esc(r.note||'')}" style="margin:4px 0;width:150px"><br><button class="b" onclick="upd('complaints',${r.id})">Simpan & kabari</button></td></tr>`).join('')}</table></div>`}
+async function chat(){const list=await api('chats');
+ $('#view').innerHTML=`<h2>Percakapan WhatsApp</h2><div class="chat"><div class="card list" style="padding:0;max-height:480px;overflow:auto">${list.map(c=>`<div class="it ${c.phone===chatPhone?'on':''}" onclick="openChat('${esc(c.phone)}')"><b>${esc(c.phone)}</b> ${c.state==='HUMAN'?'<span class="chips"><span>menunggu petugas</span></span>':''}<br><small>${esc((c.last_body||'').slice(0,50))}</small></div>`).join('')||'<div class="it">Belum ada percakapan.</div>'}</div><div class="card" id="cv">Pilih percakapan.</div></div>`;
+ if(chatPhone)openChat(chatPhone,true)}
+async function openChat(p,keep){chatPhone=p;const m=await api('chats/'+encodeURIComponent(p));
+ $('#cv').innerHTML=`<b>${esc(p)}</b><div class="msgs" id="ms">${m.map(x=>`<div class="m ${x.direction}">${esc(x.body)}</div>`).join('')}</div><div class="row"><input id="rt" style="flex:1" placeholder="Balas sebagai petugas…" onkeydown="if(event.key==='Enter')reply()"><button class="b" onclick="reply()">Kirim</button><button class="b alt" onclick="release()">Kembalikan ke bot</button></div>`;
+ const ms=$('#ms');ms.scrollTop=ms.scrollHeight;if(!keep)document.querySelectorAll('.list .it').forEach(e=>e.classList.toggle('on',e.textContent.includes(p)))}
+async function reply(){const t=$('#rt').value.trim();if(!t)return;await api('chats/'+encodeURIComponent(chatPhone)+'/reply',{method:'POST',body:JSON.stringify({text:t})});openChat(chatPhone,true)}
+async function release(){await api('chats/'+encodeURIComponent(chatPhone)+'/release',{method:'POST'});go('chat')}
+async function faq(){const rows=await api('faq');
+ $('#view').innerHTML=`<h2>FAQ Bot</h2><p style="color:var(--mut)">Bot menjawab pertanyaan bebas warga bila kata kunci (dipisah koma) cocok.</p>
+ <div class="card row"><input id="fk" placeholder="kata kunci, dipisah koma" style="flex:1;min-width:200px"><input id="fa" placeholder="Jawaban" style="flex:2;min-width:240px"><button class="b" onclick="addFaq()">Tambah</button></div>
+ <div class="scroll" style="margin-top:12px"><table><tr><th>Kata kunci</th><th>Jawaban</th><th></th></tr>${rows.map(r=>`<tr><td>${esc(r.keywords)}</td><td>${esc(r.answer)}</td><td><button class="b alt" onclick="delFaq(${r.id})">Hapus</button></td></tr>`).join('')}</table></div>`}
+async function addFaq(){await api('faq',{method:'POST',body:JSON.stringify({keywords:$('#fk').value,answer:$('#fa').value})});faq()}
+async function delFaq(id){if(confirm('Hapus FAQ ini?')){await api('faq/'+id,{method:'DELETE'});faq()}}
+if(token)start();
+$('#pw').addEventListener('keydown',e=>{if(e.key==='Enter')login()});
+</script>
+</body>
+</html>
