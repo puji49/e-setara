@@ -24,8 +24,8 @@ return [
     'wa_app_secret'   => '',                 // App Secret dari Meta. WAJIB di produksi
 
     // ---- Instansi ----
-    'org_phone'   => '',
-    'org_address' => '',
+    'org_phone'   => 'false',
+    'org_address' => 'false',
     'org_hours'   => 'Senin - Jumat, 08.00 - 16.00 WIB',
 
     // ---- SPM ----
